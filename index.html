@@ -426,7 +426,7 @@ function updateBtState(){
 
 function updateRouteHelp(){
   updateBtState();
-  routeBox.classList.remove('hidden');
+  routeBox.classList.add('hidden');
   if(canPickOutput()){
     var cur=outSel.options[outSel.selectedIndex];
     var nm=(cur&&cur.textContent)||'سماعة الموبايل';
