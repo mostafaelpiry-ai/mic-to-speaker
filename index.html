@@ -118,6 +118,16 @@ select,.txt{
 .routehelp b{color:var(--ink)}
 .routehelp ul{padding-right:18px;margin-top:6px}
 .routehelp li{margin-top:4px}
+.btns2{flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btns2 .mini{flex:0 0 auto}
+#btCard{margin:0 0 12px;padding:13px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+#btCard .bthead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+#btCard .bthead b{font-size:15px}
+#btCard select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:14px}
+#btCard .btstate{margin-top:9px;font-size:13.5px;line-height:1.6}
+#btCard .bthint{margin-top:6px;font-size:12.5px;line-height:1.65;color:var(--dim)}
+#muteBtn{min-width:150px;padding:12px 18px;font-size:15px;border-radius:14px}
+#muteBtn[aria-pressed=true]{background:var(--live);color:#fff;border-color:var(--live)}
 @media (prefers-reduced-motion:reduce){.ring,#go,.sw i,.sw i::after{transition:none}}
 </style>
 </head>
@@ -137,6 +147,15 @@ select,.txt{
     </button>
   </div>
  
+  <div class="linkrow hidden" id="muteRow"><button type="button" class="mini" id="muteBtn" aria-pressed="false">اكتم الميكروفون</button></div>
+
+  <div class="card" id="btCard">
+    <div class="bthead"><b>الصوت بيطلع من فين؟</b><button type="button" class="mini" id="outRefresh">تحديث الأجهزة</button></div>
+    <select id="outSel" aria-label="خرج الصوت"></select>
+    <div class="btstate" id="btState"></div>
+    <div class="bthint" id="btHint"></div>
+  </div>
+
   <div class="notice hidden" id="notice" role="alert">
     <span id="noticeTxt"></span>
     <button type="button" class="mini hidden" id="noticeBtn"></button>
@@ -144,6 +163,16 @@ select,.txt{
  
   <div class="notice routehelp hidden" id="routeBox">
     <span id="routeTxt"></span>
+  </div>
+  <div class="notice hidden" id="whereBox">
+    <span>نغمة التجربة طلعت من السماعة الخارجية؟</span>
+    <span class="btns2">
+      <button type="button" class="mini" id="whereYes">أيوه</button>
+      <button type="button" class="mini danger" id="whereNo">لأ، من الموبايل</button>
+    </span>
+  </div>
+  <div class="notice warn routehelp hidden" id="fixBox">
+    <span id="fixTxt"></span>
   </div>
  
   <div class="panel">
@@ -182,10 +211,6 @@ select,.txt{
       <select id="inSel" aria-label="الميكروفون"></select>
     </div>
     <div class="micwarn hidden" id="inWarn">ده ميكروفون السماعة، الجودة هتقل. اختار ميكروفون الموبايل</div>
-    <div class="row hidden" id="outRow">
-      <div><b>خرج الصوت</b></div>
-      <select id="outSel" aria-label="خرج الصوت"></select>
-    </div>
     <div class="row">
       <div><b>اسم السماعة دي</b><small>بيتحفظ معاها إعداداتها</small></div>
       <input class="txt" type="text" id="spkName" maxlength="30" placeholder="مثلا: سماعة المطبخ" aria-label="اسم السماعة">
@@ -197,13 +222,14 @@ select,.txt{
   </div>
  
   <div class="linkrow"><button type="button" class="mini" id="spkBtn">السماعات المحفوظة</button></div>
+  <div class="linkrow"><button type="button" class="mini danger" id="fixBtn">الصوت طالع من سماعة الموبايل؟</button></div>
   <div class="linkrow hidden" id="installRow"><button type="button" class="mini" id="installBtn">ثبّت التطبيق على الموبايل</button></div>
   <p class="tip hidden" id="iosInstall">على الآيفون مفيش زرار تثبيت: اضغط زرار المشاركة في سفاري واختار «إضافة إلى الشاشة الرئيسية».</p>
  
   <p class="tip">
     <b>للصوت الأوضح:</b> خلّي الموبايل بعيد عن السماعة عشان ميحصلش صفير، واستخدم ميكروفون الموبايل نفسه.
     <br><span id="lat"></span>
-    <br><b>التأخير:</b> أغلب التأخير بيجي من البلوتوث بتاع السماعة نفسها، مش من التطبيق.
+    <br><b>التأخير:</b> أغلب التأخير بيجي من البلوتوث بتاع السماعة نفسها، مش من التطبيق. البلوتوث بيضيف عادة من 150 لـ 300 مللي ثانية، والسلك أقل من 50.
   </p>
 </main>
  
@@ -225,10 +251,13 @@ var $=function(id){return document.getElementById(id);};
 var root=$('root'), go=$('go'), goTxt=$('goTxt'), statusEl=$('status'), latEl=$('lat');
 var vol=$('vol'), volOut=$('volOut'), volWarn=$('volWarn');
 var echo=$('echo'), noise=$('noise'), agc=$('agc');
-var inSel=$('inSel'), outSel=$('outSel'), inRow=$('inRow'), outRow=$('outRow'), inWarn=$('inWarn');
+var inSel=$('inSel'), outSel=$('outSel'), inRow=$('inRow'), inWarn=$('inWarn');
 var nameIn=$('spkName'), testBtn=$('testBtn'), modeHint=$('modeHint');
 var noticeEl=$('notice'), noticeTxt=$('noticeTxt'), noticeBtn=$('noticeBtn');
 var routeBox=$('routeBox'), routeTxt=$('routeTxt');
+var whereBox=$('whereBox'), whereYes=$('whereYes'), whereNo=$('whereNo'), fixBox=$('fixBox'), fixTxt=$('fixTxt'), fixBtn=$('fixBtn');
+var muteRow=$('muteRow'), muteBtn=$('muteBtn');
+var btState=$('btState'), btHint=$('btHint'), outRefresh=$('outRefresh');
 var spkBtn=$('spkBtn'), spkBack=$('spkBack'), spkScreen=$('spkScreen'), spkList=$('spkList'), spkEmpty=$('spkEmpty');
 var spkIntro=$('spkIntro'), spkOneNote=$('spkOneNote');
 var installRow=$('installRow'), installBtn=$('installBtn'), iosInstall=$('iosInstall');
@@ -252,11 +281,16 @@ var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 var hasSinkCtx=!!(AC&&AC.prototype&&('setSinkId' in AC.prototype));
 var hasSinkEl=!!(window.HTMLMediaElement&&('setSinkId' in HTMLMediaElement.prototype));
 var canRoute=hasSinkCtx||hasSinkEl;
+var isAndroid=/Android/i.test(navigator.userAgent);
+var ROUTE_OK_KEY='mcs_route_ok';
+var OUT_KEY='mcs_out_v1';
+var routeOk=false;
+try{routeOk=localStorage.getItem(ROUTE_OK_KEY)==='1';}catch(e){}
 
 var st={
   running:false, starting:false, reopening:false, permOk:false,
   ctx:null, stream:null, src:null, gain:null, an:null, chain:[], dest:null, msd:null, el:null, sinkMode:'none',
-  mode:'talk', duck:1, drop:false, dropKey:null, sticky:false,
+  mode:'talk', duck:1, muted:false, drop:false, dropKey:null, sticky:false,
   wake:null, wakeTryAt:0, timer:0, fbAt:0, fbRun:0, fbHist:[], fBuf:null, tBuf:null, clip:0, clipWarnAt:0, lastLatAt:0,
   sinkId:null, sinkKey:'', sinkLabel:'', micManual:false, ins:[], outs:[], outKeys:null, applying:false, testing:false, noticeT:0, spkOne:false,
   sinkBusy:false, ctxT:0
@@ -271,8 +305,10 @@ function loadP(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}cat
 function saveP(P){try{localStorage.setItem(KEY,JSON.stringify(P));return true;}catch(e){return false;}}
 function resumeNow(){if(st.ctx&&st.ctx.state!=='running'){st.ctx.resume().catch(function(){});}}
 function isDefaultId(id){return !id||id==='default'||id==='communications';}
-/* على الآيفون: لازم نوع الجلسة يكون play-and-record عشان التسجيل والتشغيل يشتغلوا مع بعض */
-function setAudioSession(t){try{if(navigator.audioSession&&('type' in navigator.audioSession))navigator.audioSession.type=t;}catch(e){}}
+/* مش بنلمس navigator.audioSession.type خالص.
+   في ويب كيت، لما الصفحة تختار play-and-record، الكود بيضيف
+   AVAudioSessionCategoryOptionDefaultToSpeaker، وده بيثبّت الخرج على سماعة الموبايل
+   حتى لو فيه سماعة بلوتوث موصّلة. سايبين المتصفح يختار، وده أقل تدخّل وأفضل نتيجة. */
 
 function micErr(e){
   var n=e&&e.name;
@@ -350,22 +386,75 @@ function showSinkName(){
 /* المتصفح بيسيبنا نختار الخرج بس لو رجّع أكتر من خرج واحد. غير كده الاختيار وهمي،
    فمنعرضهوش، ومنشرح للمستخدم إن الخرج بيتبع الموبايل نفسه. */
 function canPickOutput(){return canRoute&&st.outs.length>=2;}
-function updateRouteHelp(){
-  var can=canPickOutput();
-  routeBox.classList.toggle('hidden',can);
-  if(can) return;
-  var t;
+/* الخرج على الموبايل مش بإيد التطبيق. بنقول السبب الحقيقي بدل ما نسيب المستخدم يخمّن. */
+function routeReason(){
+  if(isIOS) return 'الآيفون بيمنع التطبيق يختار السماعة، وأول ما الميكروفون يشتغل النظام بيحوّل الصوت لسماعة الموبايل وبيقفل البلوتوث العادي (A2DP).';
+  if(isAndroid) return 'أندرويد بيحوّل الصوت لوضع المكالمة أول ما الميكروفون يشتغل، فالصوت بيروح لسماعة الموبايل حتى لو البلوتوث متوصّل، والمتصفح مش بيسيب التطبيق يختار الخرج.';
+  return 'المتصفح ده مش بيسيب التطبيق يختار السماعة.';
+}
+function fixSteps(){
   if(isIOS){
-    t='<b>على الآيفون:</b> التطبيق مش بيسيطر على خرج الصوت، والاختيار بيتبع الموبايل.'+
-      '<ul><li>وصّل السماعة بالبلوتوث من إعدادات الآيفون.</li>'+
-      '<li>افتح مركز التحكم، اضغط زرار الصوت، واختار السماعة.</li>'+
-      '<li>ارجع هنا واضغط ابدأ. لو الصوت طالع من سماعة الودن، غيّره من مركز التحكم.</li></ul>';
-  } else if(canRoute){
-    t='<b>خرج الصوت:</b> المتصفح شايف خرج صوت واحد بس، فمفيش اختيار هنا. الخرج بيتبع الموبايل: وصّل البلوتوث واختار السماعة من زرار الصوت.';
-  } else {
-    t='<b>خرج الصوت:</b> المتصفح ده مش بيسيب التطبيق يختار السماعة. الصوت بيروح على خرج الموبايل الحالي: وصّل البلوتوث واختار السماعة من زرار الصوت في الموبايل.';
+    return '<b>الصوت طالع من سماعة الموبايل؟</b> ده قيد من الآيفون نفسه مش من التطبيق.'+
+      '<ul><li><b>أضمن حل:</b> وصّل السماعة بسلك AUX أو USB-C أو لايتنينج. السلك شغال وقت التسجيل وأحسن جودة.</li>'+
+      '<li>لو سماعتك بتدعم وضع المكالمات (HFP): وصّلها بلوتوث، واضغط ابدأ، وبعدها افتح مركز التحكم ← زرار الصوت ← اختار السماعة. الصوت هيبقى بجودة مكالمة.</li>'+
+      '<li>سماعة بلوتوث عادية (A2DP بس) مش هتشتغل والميكروفون شغال، لأن آبل بتقفل A2DP في وضع التسجيل.</li></ul>';
   }
-  routeTxt.innerHTML=t;
+  if(isAndroid){
+    return '<b>الصوت طالع من سماعة الموبايل؟</b> أندرويد بيحوّل الصوت لوضع المكالمة أول ما الميكروفون يشتغل.'+
+      '<ul><li><b>أضمن حل:</b> سلك AUX أو USB-C.</li>'+
+      '<li>لو سماعة البلوتوث فيها ميكروفون: اختار ميكروفونها من قائمة «الميكروفون» تحت. ده بيجبر النظام يحوّل الصوت للسماعة، بجودة مكالمة.</li>'+
+      '<li>بلوتوث من غير ميكروفون غالباً مش هينفع والميكروفون شغال.</li></ul>';
+  }
+  return '<b>الصوت طالع من سماعة الموبايل؟</b> المتصفح ده مش بيسيب التطبيق يختار السماعة. وصّل السماعة بسلك، أو اختار خرج الصوت من إعدادات النظام، وبعدها جرّب تاني.';
+}
+function updateBtState(){
+  if(!btState) return;
+  var can=canPickOutput();
+  var cur=outSel.options[outSel.selectedIndex];
+  var btIn=btMicInput();
+  if(can){
+    btState.innerHTML='<b>الخرج الحالي:</b> '+((cur&&cur.textContent)||'سماعة الموبايل');
+    btHint.textContent='اختار سماعة البلوتوث من القايمة. لو مش موجودة: وصّلها من إعدادات البلوتوث في الموبايل، وبعدين اضغط «تحديث الأجهزة».';
+    return;
+  }
+  btState.innerHTML='<b>الخرج الحالي:</b> سماعة الموبايل (المتصفح مش بيسمح بتغييرها)';
+  var t='متصفحك مش بيوري أجهزة خروج للصوت، فسماعة البلوتوث مش هتظهر في القايمة مهما حدّثت. ده قيد في كروم على أندرويد.';
+  if(btIn) t+='<br><b>لكن لقيت سماعة بلوتوث:</b> '+btIn.label+' — لو خليت الميكروفون بتاعها هو اللي بياخد الصوت، الصوت هيطلع منها. من «الميكروفون» تحت، أو من زرار «الصوت طالع من سماعة الموبايل؟».';
+  else t+='<br>ولو السماعة مش مقترنة بالأساس: الإعدادات ← البلوتوث ← اقترنها، وارجع هنا واضغط «تحديث الأجهزة».';
+  btHint.innerHTML=t;
+}
+
+function updateRouteHelp(){
+  updateBtState();
+  routeBox.classList.remove('hidden');
+  if(canPickOutput()){
+    var cur=outSel.options[outSel.selectedIndex];
+    var nm=(cur&&cur.textContent)||'سماعة الموبايل';
+    routeTxt.innerHTML='الصوت بيطلع من: <b>'+nm+'</b>. الاختيار بيتحفظ ويرجع لوحده.';
+    fixBox.classList.add('hidden');
+    return;
+  }
+  var known=st.sinkLabel?('<br><b>الخرج الحالي:</b> '+st.sinkLabel):'<br><b>الخرج الحالي:</b> سماعة الموبايل';
+  routeTxt.innerHTML='<b>خرج الصوت:</b> '+routeReason()+known+' <br>الحلول تحت زرار «الصوت طالع من سماعة الموبايل؟».';
+}
+function btMicInput(){
+  for(var i=0;i<st.ins.length;i++) if(BT_RE.test(st.ins[i].label||'')) return st.ins[i];
+  return null;
+}
+function showFix(){
+  fixTxt.innerHTML=fixSteps();
+  fixBox.classList.remove('hidden');
+  var b=btMicInput();
+  if(b&&isAndroid&&!fixBox.querySelector('.btpick')){
+    fixBox.appendChild(mkBtn('استخدم ميكروفون السماعة','btpick',function(){
+      st.micManual=true;
+      inSel.value=b.deviceId;
+      updateMicWarn();
+      if(st.running) reopenMic();
+      say('الميكروفون بقى ميكروفون السماعة. الصوت المفروض يتحوّل عليها بجودة مكالمة.');
+    }));
+  }
+  try{fixBox.scrollIntoView({block:'center'});}catch(e){}
 }
 function fillDevices(L){
   st.ins=L.ins;
@@ -374,7 +463,14 @@ function fillDevices(L){
   var named=L.outs.some(function(d){return cleanLabel(d.label);});
   if(named) st.spkOne=false; else if(st.permOk) st.spkOne=true;
   var prevIn=inSel.value;
-  if(st.sinkId===null){var dflt=L.outs.filter(function(d){return d.deviceId==='default';})[0]||L.outs[0];st.sinkId=dflt?dflt.deviceId:'';}
+  if(st.sinkId===null){
+    var saved='';
+    try{saved=localStorage.getItem(OUT_KEY)||'';}catch(e){}
+    var hit=null,si;
+    if(saved) for(si=0;si<L.outs.length;si++) if(L.outs[si].deviceId===saved) hit=L.outs[si];
+    var dflt=hit||L.outs.filter(function(d){return d.deviceId==='default';})[0]||L.outs[0];
+    st.sinkId=dflt?dflt.deviceId:'';
+  }
   var cur=null,i;
   for(i=0;i<L.outs.length;i++) if(L.outs[i].deviceId===st.sinkId) cur=L.outs[i];
   if(cur){st.sinkKey=keyOf(cur);st.sinkLabel=cleanLabel(cur.label);}
@@ -382,8 +478,9 @@ function fillDevices(L){
   outSel.innerHTML='';
   L.outs.forEach(function(d,n){outSel.appendChild(opt(d.deviceId,cleanLabel(d.label)||('سماعة '+(n+1))));});
   if(st.sinkId&&!cur) outSel.appendChild(opt(st.sinkId,'(مفصولة) '+(st.sinkLabel||'السماعة')));
+  if(!L.outs.length) outSel.appendChild(opt('','مفيش أجهزة خروج متاحة — الصوت على سماعة الموبايل'));
   outSel.value=st.sinkId||'';
-  outRow.classList.toggle('hidden',!canPickOutput());
+  outSel.disabled=!canPickOutput();
 
   inSel.innerHTML='';
   L.ins.forEach(function(d,n){inSel.appendChild(opt(d.deviceId,d.label||('ميكروفون '+(n+1))));});
@@ -468,7 +565,7 @@ function buildGraph(){
 /* الصوت الكلي: حد أقصى 300%، ومع الصفير بينزل 12 dB، وفي وضع الفصل بيقف */
 function targetGain(){
   var v=Math.min(3,vol.value/100);
-  return (st.drop?0:v)*st.duck;
+  return (st.muted||st.drop?0:v)*st.duck;
 }
 function applyGain(slow){
   if(!st.gain||!st.ctx) return;
@@ -605,7 +702,6 @@ async function start(){
   st.starting=true;
   goTxt.textContent='بستنى الإذن...';
   say('بفتح الميكروفون...');
-  setAudioSession('play-and-record');
   var c=null;
   try{
     c=new AC({latencyHint:'interactive'});
@@ -639,6 +735,10 @@ async function start(){
 
     st.running=true; st.starting=false;
     root.classList.add('live');
+    muteRow.classList.remove('hidden');
+    st.muted=false;
+    muteBtn.setAttribute('aria-pressed','false');
+    muteBtn.textContent='اكتم الميكروفون';
     go.setAttribute('aria-pressed','true'); goTxt.textContent='وقّف';
     if(c.state==='running'){
       say('الصوت شغال دلوقتي على السماعة. اتكلم.');
@@ -670,9 +770,10 @@ function teardown(){
   if(st.el){try{st.el.pause();st.el.srcObject=null;}catch(e){} st.el.remove(); st.el=null;}
   st.msd=null; st.dest=null; st.sinkMode='none';
   if(st.wake){try{st.wake.release();}catch(e){} st.wake=null;}
-  setAudioSession('auto');
   root.style.setProperty('--lvl','0');
   root.classList.remove('live');
+  muteRow.classList.add('hidden');
+  st.muted=false;
   go.setAttribute('aria-pressed','false'); goTxt.textContent='ابدأ';
   hideNotice();
 }
@@ -854,6 +955,7 @@ async function testTone(){
       try{route.cleanup();}catch(e){}
       if(own&&c) c.close().catch(function(){});
       st.testing=false; testBtn.disabled=false;
+      if(!canPickOutput()&&!routeOk) whereBox.classList.remove('hidden');
     },1200);
   }catch(e){
     notify(sinkErr(e),{ms:7000});
@@ -887,13 +989,36 @@ outSel.addEventListener('change',async function(){
   setSinkSel(d);
   var prof=findProfile(d);
   if(prof){applyProfile(prof.p);}
+  try{localStorage.setItem(OUT_KEY,id||'');}catch(e){}
   if(st.running) await trySink(id);
+  updateRouteHelp();
   saveCurrent();
 });
 nameIn.addEventListener('change',function(){saveCurrent();});
 testBtn.addEventListener('click',testTone);
 spkBtn.addEventListener('click',openSpk);
 spkBack.addEventListener('click',closeSpk);
+fixBtn.addEventListener('click',showFix);
+outRefresh.addEventListener('click',function(){
+  refreshDevices().then(function(){ say('حدّثنا قايمة الأجهزة.'); }).catch(function(){ say('معرفناش نقرا الأجهزة. جرّب تاني.'); });
+});
+muteBtn.addEventListener('click',function(){
+  st.muted=!st.muted;
+  muteBtn.setAttribute('aria-pressed',st.muted?'true':'false');
+  muteBtn.textContent=st.muted?'رجّع الصوت':'اكتم الميكروفون';
+  applyGain(false);
+  if(st.muted) say('الصوت مكتوم. الميكروفون لسه شغال.'); else say('الصوت رجع.');
+});
+whereYes.addEventListener('click',function(){
+  whereBox.classList.add('hidden');
+  routeOk=true;
+  try{localStorage.setItem(ROUTE_OK_KEY,'1');}catch(e){}
+  say('تمام، الصوت واصل للسماعة الخارجية.');
+});
+whereNo.addEventListener('click',function(){
+  whereBox.classList.add('hidden');
+  showFix();
+});
 
 /* ---------- install (PWA) ---------- */
 var deferredPrompt=null;
