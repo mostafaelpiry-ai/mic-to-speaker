@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14202b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مايك على السماعة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<title>مايك على السماعة</title>
+<style>
+:root{
+  --bg:#e9edf1; --ink:#14202b; --mute:#5d6b78; --card:#f7f9fb; --line:#d3dae1;
+  --sig:#1f6feb; --sig-d:#134fb0; --live:#e5484d;
+  --lvl:0;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1720; --ink:#e8edf2; --mute:#93a1ae; --card:#18232e; --line:#2a3947; --sig:#4c8dff; --sig-d:#2f6fe0}
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
+  background:var(--bg);color:var(--ink);
+  padding:env(safe-area-inset-top) 18px calc(24px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;
+}
+main,.screen{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center}
+h1{font-size:20px;font-weight:800;margin-top:22px}
+h2{font-size:18px;font-weight:800}
+.status{font-size:14px;color:var(--mute);margin-top:6px;min-height:21px;text-align:center;padding:0 6px}
+.status.err{color:var(--live);font-weight:700}
+ 
+.stage{position:relative;width:236px;height:236px;margin:26px 0 22px;display:grid;place-items:center}
+.ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:3px solid var(--sig);opacity:.28;
+  transform:scale(calc(.64 + var(--lvl)*.36));
+  transition:transform 70ms linear,border-color .2s;
+}
+.ring.r2{opacity:.14;transform:scale(calc(.64 + var(--lvl)*.2 + .08))}
+.live .ring{border-color:var(--live)}
+#go{
+  position:relative;width:152px;height:152px;border-radius:50%;border:0;
+  background:var(--sig);color:#fff;font:inherit;font-size:19px;font-weight:800;
+  display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 10px 28px rgba(31,111,235,.35);
+  transition:background .2s,box-shadow .2s,transform .1s;
+}
+#go:active{transform:scale(.97)}
+#go:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.live #go{background:var(--live);box-shadow:0 10px 28px rgba(229,72,77,.38)}
+#go svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 6px}
+ 
+.notice{
+  width:100%;margin-bottom:12px;background:var(--card);border:1px solid var(--sig);border-radius:14px;
+  padding:12px 14px;font-size:14px;line-height:1.7;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;
+}
+.notice.warn{border-color:var(--live)}
+.notice.warn span{color:var(--live);font-weight:700}
+.notice span{flex:1 1 170px}
+.notice ul{padding-right:18px;margin-top:4px}
+ 
+.panel{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-size:15px;font-weight:700}
+.row small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;font-weight:400}
+.vol{display:block;padding:13px 0;border-bottom:1px solid var(--line)}
+.vol .top{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:10px}
+.vol output{direction:ltr;color:var(--sig)}
+.volwarn{font-size:13px;color:var(--live);font-weight:700;padding-top:8px}
+input[type=range]{width:100%;accent-color:var(--sig);height:28px}
+select,.txt{
+  max-width:56%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:8px 10px;
+}
+.txt{width:56%;max-width:56%}
+.micwarn{font-size:13px;color:var(--live);font-weight:700;line-height:1.7;padding:0 0 12px}
+.modebox{padding:13px 0 6px;border-bottom:1px solid var(--line)}
+.modebox .lbl{font-size:15px;font-weight:700;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{
+  font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;padding:10px 6px;cursor:pointer;
+}
+.seg button[aria-pressed=true]{background:var(--sig);color:#fff;border-color:var(--sig)}
+.seg button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.modehint{font-size:13px;color:var(--mute);line-height:1.7;padding:10px 0 6px}
+.sw{position:relative;flex:0 0 48px;width:48px;height:28px}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked + i{background:var(--sig)}
+.sw input:checked + i::after{transform:translateX(-20px)}
+.sw input:focus-visible + i{outline:3px solid var(--ink);outline-offset:2px}
+.mini{
+  font:inherit;font-size:13px;font-weight:700;color:var(--sig);background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap;
+}
+.mini.danger{color:var(--live)}
+.mini:disabled{opacity:.5}
+.mini:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tip{width:100%;font-size:13px;line-height:1.9;color:var(--mute);margin-top:16px}
+.tip b{color:var(--ink)}
+.linkrow{width:100%;display:flex;justify-content:center;margin-top:14px}
+.spk{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.spk small{font-size:12.5px;color:var(--mute)}
+.spk input{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+.spk .btns{display:flex;gap:8px;flex-wrap:wrap}
+.screenhead{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:22px;margin-bottom:12px}
+.hidden{display:none!important}
+.volhint{font-size:12.5px;color:var(--mute);line-height:1.7;padding-top:8px}
+.routehelp{display:block}
+.routehelp b{color:var(--ink)}
+.routehelp ul{padding-right:18px;margin-top:6px}
+.routehelp li{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.ring,#go,.sw i,.sw i::after{transition:none}}
+</style>
+</head>
+<body>
+<main id="root">
+  <h1>مايك على السماعة</h1>
+  <div class="status" id="status" role="status" aria-live="polite">وصّل السماعة بالبلوتوث الأول، وبعدين اضغط ابدأ</div>
+ 
+  <div class="stage">
+    <div class="ring r2"></div>
+    <div class="ring"></div>
+    <button id="go" type="button" aria-pressed="false">
+      <span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
+        <span id="goTxt">ابدأ</span>
+      </span>
+    </button>
+  </div>
+ 
+  <div class="notice hidden" id="notice" role="alert">
+    <span id="noticeTxt"></span>
+    <button type="button" class="mini hidden" id="noticeBtn"></button>
+  </div>
+ 
+  <div class="notice routehelp hidden" id="routeBox">
+    <span id="routeTxt"></span>
+  </div>
+ 
+  <div class="panel">
+    <label class="vol">
+      <div class="top"><span>مستوى الصوت</span><output id="volOut">100%</output></div>
+      <input type="range" id="vol" min="0" max="300" step="5" value="100">
+      <div class="volhint">ده مكسب إشارة الميكروفون. علو الصوت النهائي بيتحكم فيه زرار صوت الموبايل.</div>
+      <div class="volwarn hidden" id="volWarn">فوق 200% الزيادة بتبقى تشويش مش علو. والصفير ممكن يحصل على أي مستوى لو الموبايل قريب من السماعة.</div>
+    </label>
+ 
+    <div class="modebox">
+      <div class="lbl">الوضع</div>
+      <div class="seg" role="group" aria-label="الوضع">
+        <button type="button" data-mode="talk" aria-pressed="true">كلام</button>
+        <button type="button" data-mode="song" aria-pressed="false">غنا</button>
+        <button type="button" data-mode="mega" aria-pressed="false">ميجافون</button>
+        <button type="button" data-mode="fast" aria-pressed="false">أقل تأخير</button>
+      </div>
+      <div class="modehint" id="modeHint"></div>
+    </div>
+ 
+    <div class="row">
+      <div><b>إلغاء الصدى</b><small>بيقلل الزَّن لو الموبايل قريب من السماعة</small></div>
+      <label class="sw"><input type="checkbox" id="echo" checked><i></i></label>
+    </div>
+    <div class="row">
+      <div><b>تقليل الضوضاء</b><small>بيصفّي صوت المحيط</small></div>
+      <label class="sw"><input type="checkbox" id="noise" checked><i></i></label>
+    </div>
+    <div class="row">
+      <div><b>ضبط الصوت تلقائي</b><small>بيرفع الصوت الواطي لوحده</small></div>
+      <label class="sw"><input type="checkbox" id="agc"><i></i></label>
+    </div>
+    <div class="row hidden" id="inRow">
+      <div><b>الميكروفون</b></div>
+      <select id="inSel" aria-label="الميكروفون"></select>
+    </div>
+    <div class="micwarn hidden" id="inWarn">ده ميكروفون السماعة، الجودة هتقل. اختار ميكروفون الموبايل</div>
+    <div class="row hidden" id="outRow">
+      <div><b>خرج الصوت</b></div>
+      <select id="outSel" aria-label="خرج الصوت"></select>
+    </div>
+    <div class="row">
+      <div><b>اسم السماعة دي</b><small>بيتحفظ معاها إعداداتها</small></div>
+      <input class="txt" type="text" id="spkName" maxlength="30" placeholder="مثلا: سماعة المطبخ" aria-label="اسم السماعة">
+    </div>
+    <div class="row">
+      <div><b>جرّب السماعة</b><small>نغمة خفيفة على الخرج المختار</small></div>
+      <button type="button" class="mini" id="testBtn">جرّب السماعة</button>
+    </div>
+  </div>
+ 
+  <div class="linkrow"><button type="button" class="mini" id="spkBtn">السماعات المحفوظة</button></div>
+ 
+  <p class="tip">
+    <b>للصوت الأوضح:</b> خلّي الموبايل بعيد عن السماعة عشان ميحصلش صفير، واستخدم ميكروفون الموبايل نفسه.
+    <br><span id="lat"></span>
+    <br><b>التأخير:</b> أغلب التأخير بيجي من البلوتوث بتاع السماعة نفسها، مش من التطبيق.
+  </p>
+</main>
+ 
+<section class="screen hidden" id="spkScreen" aria-label="السماعات المحفوظة">
+  <div class="screenhead">
+    <h2>السماعات المحفوظة</h2>
+    <button type="button" class="mini" id="spkBack">رجوع</button>
+  </div>
+  <p class="tip" id="spkIntro" style="margin-top:0">كل سماعة بتتحفظ بإعداداتها. لما توصلها تاني التطبيق يطبّقها لوحده.</p>
+  <p class="micwarn hidden" id="spkOneNote">المتصفح ده مش بيفرّق بين السماعات، فمش هنقدر نحفظ إعدادات لكل سماعة. هنا بيتحفظ إعداد واحد بس اسمه «السماعة الحالية»، وبيتطبّق على السماعة اللي بتختارها.</p>
+  <div id="spkList" style="width:100%"></div>
+  <p class="tip hidden" id="spkEmpty">مفيش سماعات محفوظة لسه. شغّل التطبيق ومع أول سماعة هتتحفظ.</p>
+</section>
+ 
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var root=$('root'), go=$('go'), goTxt=$('goTxt'), statusEl=$('status'), latEl=$('lat');
+var vol=$('vol'), volOut=$('volOut'), volWarn=$('volWarn');
+var echo=$('echo'), noise=$('noise'), agc=$('agc');
+var inSel=$('inSel'), outSel=$('outSel'), inRow=$('inRow'), outRow=$('outRow'), inWarn=$('inWarn');
+var nameIn=$('spkName'), testBtn=$('testBtn'), modeHint=$('modeHint');
+var noticeEl=$('notice'), noticeTxt=$('noticeTxt'), noticeBtn=$('noticeBtn');
+var routeBox=$('routeBox'), routeTxt=$('routeTxt');
+var spkBtn=$('spkBtn'), spkBack=$('spkBack'), spkScreen=$('spkScreen'), spkList=$('spkList'), spkEmpty=$('spkEmpty');
+var spkIntro=$('spkIntro'), spkOneNote=$('spkOneNote');
+var modeBtns=[].slice.call(document.querySelectorAll('.seg button'));
+
+var AC=window.AudioContext||window.webkitAudioContext;
+var KEY='mcs_profiles_v1';
+var ONE_KEY='sys:default', ONE_NAME='السماعة الحالية';
+var MODE_NAMES={talk:'كلام',song:'غنا',mega:'ميجافون',fast:'أقل تأخير'};
+var MODE_TXT={
+  talk:'بيقلل الدوشة الواطية ويزوّد وضوح الكلام.',
+  song:'من غير فلتر ترددات. بس فيه ليمتر خفيف بيمنع التقطيع.',
+  mega:'بيضغط الصوت العالي ويطلّعه أعلى عشان يتسمع من بعيد.',
+  fast:'من غير أي معالجة خالص. أقل تأخير ممكن. التأخير الظاهر تحت تقريبي.'
+};
+var BT_RE=/bluetooth|hands-?free|headset|\bhfp\b|\bsco\b|airpods|buds|\bbt\b/i;
+var PHONE_RE=/built-?in|internal|phone[\s-]*mic|front|back|camera|rear|الموبايل/i;
+var GEN_RE=/^(default|communications|speaker|speakers|audio|output|input|microphone|mic|bluetooth|hands|free|headset|device|built|internal|usb|sound|wireless|portable|mini|the|and|for|with)$/i;
+
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var hasSinkCtx=!!(AC&&AC.prototype&&('setSinkId' in AC.prototype));
+var hasSinkEl=!!(window.HTMLMediaElement&&('setSinkId' in HTMLMediaElement.prototype));
+var canRoute=hasSinkCtx||hasSinkEl;
+
+var st={
+  running:false, starting:false, reopening:false, permOk:false,
+  ctx:null, stream:null, src:null, gain:null, an:null, chain:[], dest:null, msd:null, el:null, sinkMode:'none',
+  mode:'talk', duck:1, drop:false, dropKey:null, sticky:false,
+  wake:null, wakeTryAt:0, timer:0, fbAt:0, fbRun:0, fbHist:[], fBuf:null, tBuf:null, clip:0, clipWarnAt:0, lastLatAt:0,
+  sinkId:null, sinkKey:'', sinkLabel:'', micManual:false, ins:[], outs:[], outKeys:null, applying:false, testing:false, noticeT:0, spkOne:false,
+  sinkBusy:false, ctxT:0
+};
+
+/* ---------- small helpers ---------- */
+function say(t,err){statusEl.textContent=t;statusEl.classList.toggle('err',!!err);}
+function cleanLabel(s){return (s||'').replace(/^(default|communications)\s*-\s*/i,'').trim();}
+function keyOf(d){var l=cleanLabel(d.label);return l?'l:'+l:'d:'+d.deviceId;}
+function opt(v,t){var o=document.createElement('option');o.value=v;o.textContent=t;return o;}
+function loadP(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return {};}}
+function saveP(P){try{localStorage.setItem(KEY,JSON.stringify(P));return true;}catch(e){return false;}}
+function resumeNow(){if(st.ctx&&st.ctx.state!=='running'){st.ctx.resume().catch(function(){});}}
+function isDefaultId(id){return !id||id==='default'||id==='communications';}
+/* على الآيفون: لازم نوع الجلسة يكون play-and-record عشان التسجيل والتشغيل يشتغلوا مع بعض */
+function setAudioSession(t){try{if(navigator.audioSession&&('type' in navigator.audioSession))navigator.audioSession.type=t;}catch(e){}}
+
+function micErr(e){
+  var n=e&&e.name;
+  if(n==='NotAllowedError'||n==='SecurityError') return 'محتاج تسمح بالميكروفون من إعدادات المتصفح، وبعدين جرّب تاني.';
+  if(n==='NotFoundError'||n==='DevicesNotFoundError') return 'مش لاقي ميكروفون على الجهاز.';
+  if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError') return 'الميكروفون مشغول مع تطبيق تاني (زي مكالمة). اقفل التطبيق التاني وجرّب تاني.';
+  if(n==='OverconstrainedError') return 'الميكروفون ده مش بيقبل الإعداد ده. اختار ميكروفون تاني.';
+  return 'حصلت مشكلة وأنا بفتح الميكروفون. جرّب تاني.';
+}
+function sinkErr(e){
+  var n=e&&e.name;
+  if(n==='NotAllowedError'||n==='SecurityError') return 'المتصفح مش سامح يحوّل الصوت للسماعة دي. الصوت هيفضل على خرج الموبايل.';
+  if(n==='NotFoundError') return 'السماعة دي مش موصولة دلوقتي. الصوت هيفضل على خرج الموبايل.';
+  return 'مقدرتش أحوّل الصوت للسماعة دي. الصوت هيفضل على خرج الموبايل الأساسي.';
+}
+
+/* ---------- notices ---------- */
+function hideNotice(){clearTimeout(st.noticeT);st.sticky=false;noticeEl.classList.add('hidden');noticeBtn.onclick=null;}
+function notify(text,o){
+  o=o||{};
+  clearTimeout(st.noticeT);
+  noticeTxt.textContent=text;
+  noticeEl.classList.toggle('warn',!!o.warn);
+  noticeBtn.textContent=o.btn||'';
+  noticeBtn.classList.toggle('hidden',!o.btn);
+  noticeBtn.onclick=o.fn||null;
+  st.sticky=!!o.sticky;
+  noticeEl.classList.remove('hidden');
+  if(!o.sticky) st.noticeT=setTimeout(hideNotice,o.ms||6000);
+}
+
+/* ---------- devices ---------- */
+async function listDevices(){
+  var r={ins:[],outs:[]};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices) return r;
+  try{
+    var list=await navigator.mediaDevices.enumerateDevices();
+    list.forEach(function(d){
+      if(d.kind==='audioinput') r.ins.push(d);
+      else if(d.kind==='audiooutput'&&d.deviceId!=='communications') r.outs.push(d);
+    });
+  }catch(e){}
+  return r;
+}
+function keysMap(outs){var m={};outs.forEach(function(d){m[keyOf(d)]=cleanLabel(d.label)||'سماعة';});return m;}
+function micIsSpeaker(micLab,outLab){
+  if(!micLab||PHONE_RE.test(micLab)) return false;
+  if(BT_RE.test(micLab)) return true;
+  var o=cleanLabel(outLab); if(!o) return false;
+  var nm=(micLab||'').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,'');
+  var no=o.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,'');
+  if(no.length>=4&&nm.indexOf(no)>=0) return true;
+  var words=o.toLowerCase().split(/[^a-z0-9؀-ۿ]+/);
+  for(var i=0;i<words.length;i++){var w=words[i];if(w.length>=3&&!GEN_RE.test(w)&&nm.indexOf(w)>=0) return true;}
+  return false;
+}
+function pickMic(ins,outLab){
+  var i;
+  for(i=0;i<ins.length;i++) if(PHONE_RE.test(ins[i].label||'')) return ins[i].deviceId;
+  for(i=0;i<ins.length;i++) if(!micIsSpeaker(ins[i].label||'',outLab)) return ins[i].deviceId;
+  return ins.length?ins[0].deviceId:'';
+}
+function updateMicWarn(){
+  var d=null, i;
+  for(i=0;i<st.ins.length;i++) if(st.ins[i].deviceId===inSel.value) d=st.ins[i];
+  inWarn.classList.toggle('hidden',!(d&&micIsSpeaker(d.label||'',st.sinkLabel)));
+}
+function showSinkName(){
+  nameIn.disabled=st.spkOne;
+  if(st.spkOne){nameIn.value=ONE_NAME;return;}
+  if(document.activeElement===nameIn) return;
+  var P=loadP(), p=P[st.sinkKey];
+  nameIn.value=(p&&p.name)||st.sinkLabel||'';
+}
+/* المتصفح بيسيبنا نختار الخرج بس لو رجّع أكتر من خرج واحد. غير كده الاختيار وهمي،
+   فمنعرضهوش، ومنشرح للمستخدم إن الخرج بيتبع الموبايل نفسه. */
+function canPickOutput(){return canRoute&&st.outs.length>=2;}
+function updateRouteHelp(){
+  var can=canPickOutput();
+  routeBox.classList.toggle('hidden',can);
+  if(can) return;
+  var t;
+  if(isIOS){
+    t='<b>على الآيفون:</b> التطبيق مش بيسيطر على خرج الصوت، والاختيار بيتبع الموبايل.'+
+      '<ul><li>وصّل السماعة بالبلوتوث من إعدادات الآيفون.</li>'+
+      '<li>افتح مركز التحكم، اضغط زرار الصوت، واختار السماعة.</li>'+
+      '<li>ارجع هنا واضغط ابدأ. لو الصوت طالع من سماعة الودن، غيّره من مركز التحكم.</li></ul>';
+  } else if(canRoute){
+    t='<b>خرج الصوت:</b> المتصفح شايف خرج صوت واحد بس، فمفيش اختيار هنا. الخرج بيتبع الموبايل: وصّل البلوتوث واختار السماعة من زرار الصوت.';
+  } else {
+    t='<b>خرج الصوت:</b> المتصفح ده مش بيسيب التطبيق يختار السماعة. الصوت بيروح على خرج الموبايل الحالي: وصّل البلوتوث واختار السماعة من زرار الصوت في الموبايل.';
+  }
+  routeTxt.innerHTML=t;
+}
+function fillDevices(L){
+  st.ins=L.ins;
+  st.outs=L.outs;
+  /* المتصفح بيفرّق بين السماعات بس لو رجّع أسماء للخرج. قبل الإذن الأسماء بتبقى فاضية */
+  var named=L.outs.some(function(d){return cleanLabel(d.label);});
+  if(named) st.spkOne=false; else if(st.permOk) st.spkOne=true;
+  var prevIn=inSel.value;
+  if(st.sinkId===null){var dflt=L.outs.filter(function(d){return d.deviceId==='default';})[0]||L.outs[0];st.sinkId=dflt?dflt.deviceId:'';}
+  var cur=null,i;
+  for(i=0;i<L.outs.length;i++) if(L.outs[i].deviceId===st.sinkId) cur=L.outs[i];
+  if(cur){st.sinkKey=keyOf(cur);st.sinkLabel=cleanLabel(cur.label);}
+  else if(!st.sinkKey) {st.sinkKey='sys:default';st.sinkLabel='';}
+  outSel.innerHTML='';
+  L.outs.forEach(function(d,n){outSel.appendChild(opt(d.deviceId,cleanLabel(d.label)||('سماعة '+(n+1))));});
+  if(st.sinkId&&!cur) outSel.appendChild(opt(st.sinkId,'(مفصولة) '+(st.sinkLabel||'السماعة')));
+  outSel.value=st.sinkId||'';
+  outRow.classList.toggle('hidden',!canPickOutput());
+
+  inSel.innerHTML='';
+  L.ins.forEach(function(d,n){inSel.appendChild(opt(d.deviceId,d.label||('ميكروفون '+(n+1))));});
+  if(st.micManual&&prevIn&&L.ins.some(function(d){return d.deviceId===prevIn;})) inSel.value=prevIn;
+  else {var p=pickMic(L.ins,st.sinkLabel); if(p) inSel.value=p;}
+  inRow.classList.toggle('hidden',L.ins.length<1);
+  updateMicWarn();
+  showSinkName();
+  updateRouteHelp();
+}
+async function refreshDevices(){fillDevices(await listDevices());}
+
+/* ---------- profiles ---------- */
+function findProfile(d){
+  var P=loadP(), k=keyOf(d), kk;
+  if(st.spkOne) return P[ONE_KEY]?{key:ONE_KEY,p:P[ONE_KEY]}:null;
+  if(P[k]) return {key:k,p:P[k]};
+  for(kk in P){if(P[kk]&&P[kk].devId&&P[kk].devId===d.deviceId) return {key:kk,p:P[kk]};}
+  return null;
+}
+function saveCurrent(){
+  if(!st.permOk||st.applying||!st.sinkKey) return;
+  var key=st.spkOne?ONE_KEY:st.sinkKey;
+  var P=loadP(), old=P[key]||{};
+  var nm=st.spkOne?ONE_NAME:(nameIn.value.trim().slice(0,30)||old.name||st.sinkLabel||'سماعة');
+  P[key]={name:nm,volume:+vol.value,echo:echo.checked,noise:noise.checked,agc:agc.checked,mode:st.mode,devId:st.sinkId||'',updated:Date.now()};
+  if(!saveP(P)) notify('مقدرتش أحفظ إعدادات السماعة. المتصفح مانع التخزين.',{ms:8000});
+}
+function updateVolWarn(){
+  var v=+vol.value;
+  volOut.textContent=v+'%';
+  volWarn.classList.toggle('hidden',v<=200);
+}
+function applyProfile(p){
+  st.applying=true;
+  vol.value=p.volume; updateVolWarn();
+  echo.checked=!!p.echo; noise.checked=!!p.noise; agc.checked=!!p.agc;
+  st.applying=false;
+  if(document.activeElement!==nameIn) nameIn.value=p.name||'';
+  setMode(p.mode||'talk',false);
+  if(st.running){applyGain(false);reopenMic();}
+}
+function setSinkSel(d){
+  st.sinkId=d.deviceId; st.sinkKey=keyOf(d); st.sinkLabel=cleanLabel(d.label);
+  outSel.value=d.deviceId;
+  showSinkName(); updateMicWarn();
+}
+
+/* ---------- modes and graph ---------- */
+function setMode(m,save){
+  st.mode=m;
+  modeBtns.forEach(function(b){var on=b.getAttribute('data-mode')===m;b.setAttribute('aria-pressed',on?'true':'false');});
+  modeHint.textContent=MODE_TXT[m];
+  if(save!==false) saveCurrent();
+  if(st.running) buildGraph();
+  showLatency();
+}
+function buildGraph(){
+  var c=st.ctx; if(!c||!st.gain) return;
+  st.gain.disconnect();
+  st.chain.forEach(function(n){try{n.disconnect();}catch(e){}});
+  st.chain=[];
+  var last=st.gain;
+  if(st.mode==='talk'){
+    var hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=100; hp.Q.value=0.707;
+    var pr=c.createBiquadFilter(); pr.type='peaking'; pr.frequency.value=3000; pr.Q.value=1; pr.gain.value=4;
+    st.gain.connect(hp); hp.connect(pr); st.chain=[hp,pr]; last=pr;
+  } else if(st.mode==='mega'){
+    var cp=c.createDynamicsCompressor(); cp.threshold.value=-26; cp.knee.value=8; cp.ratio.value=6; cp.attack.value=0.004; cp.release.value=0.2;
+    var mk=c.createGain(); mk.gain.value=1.6;
+    st.gain.connect(cp); cp.connect(mk); st.chain=[cp,mk]; last=mk;
+  }
+  /* أقل تأخير: مفيش أي معالجة، الصوت بيعدّي على طول */
+  /* ليمتر خفيف قبل الخرج في كلام وميجافون وغنا، عشان الصوت ما يتقطعش */
+  if(st.mode!=='fast'){
+    var lim=c.createDynamicsCompressor(); lim.threshold.value=-3; lim.ratio.value=20; lim.attack.value=0.003;
+    last.connect(lim); st.chain.push(lim); last=lim;
+  }
+  last.connect(st.dest);
+  st.gain.connect(st.an);   /* tap للعدّاد والصفير بس، مش بيأخر الصوت */
+}
+/* الصوت الكلي: حد أقصى 300%، ومع الصفير بينزل 12 dB، وفي وضع الفصل بيقف */
+function targetGain(){
+  var v=Math.min(3,vol.value/100);
+  return (st.drop?0:v)*st.duck;
+}
+function applyGain(slow){
+  if(!st.gain||!st.ctx) return;
+  var now=st.ctx.currentTime, g=st.gain.gain;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value,now);
+  g.setTargetAtTime(targetGain(),now,slow?0.05:0.02);
+}
+
+/* ---------- output routing ---------- */
+function setupDest(c){
+  if(hasSinkCtx){st.dest=c.destination;st.sinkMode='ctx';}
+  else if(hasSinkEl){
+    st.msd=c.createMediaStreamDestination(); st.dest=st.msd; st.sinkMode='el';
+    var el=document.createElement('audio'); el.setAttribute('playsinline',''); el.autoplay=true;
+    el.style.display='none'; el.srcObject=st.msd.stream; document.body.appendChild(el); st.el=el;
+    el.play().catch(function(){});
+  } else {st.dest=c.destination;st.sinkMode='none';}
+}
+/* بننادي setSinkId بس لما يكون فيه سماعة معيّنة متختارة. الخرج الافتراضي مش محتاج نداء،
+   والنداء عليه بيرمي أخطاء على أندرويد من غير أي فايدة. */
+async function applySink(id){
+  if(!st.ctx||isDefaultId(id)) return;
+  if(st.sinkMode==='ctx'){await st.ctx.setSinkId(id);}
+  else if(st.sinkMode==='el'&&st.el){await st.el.setSinkId(id);await st.el.play().catch(function(){});}
+}
+async function trySink(id){
+  st.sinkBusy=true;
+  var ok=true;
+  try{await applySink(id);}
+  catch(e){
+    ok=false;
+    notify(sinkErr(e),{ms:8000});
+    st.sinkId=''; st.sinkKey='sys:default'; st.sinkLabel='';
+    try{outSel.value='';}catch(err){}
+    showSinkName();
+  }
+  setTimeout(function(){st.sinkBusy=false;},900);
+  return ok;
+}
+/* توجيه لأي AudioContext (بيتستخدم في نغمة التجربة كمان) */
+async function routeCtx(c,id){
+  if(isDefaultId(id)) return {dest:c.destination,cleanup:function(){}};
+  if(hasSinkCtx){await c.setSinkId(id);return {dest:c.destination,cleanup:function(){}};}
+  if(hasSinkEl){
+    var msd=c.createMediaStreamDestination();
+    var el=document.createElement('audio'); el.setAttribute('playsinline',''); el.autoplay=true;
+    el.style.display='none'; el.srcObject=msd.stream; document.body.appendChild(el);
+    try{await el.setSinkId(id);}catch(e){try{el.remove();}catch(e2){} throw e;}
+    await el.play().catch(function(){});
+    return {dest:msd,cleanup:function(){try{el.pause();el.srcObject=null;}catch(e){} el.remove();}};
+  }
+  return {dest:c.destination,cleanup:function(){}};
+}
+
+/* ---------- mic ---------- */
+async function openMic(id){
+  var a={echoCancellation:!!echo.checked,noiseSuppression:!!noise.checked,autoGainControl:!!agc.checked,channelCount:1};
+  if(id&&!isDefaultId(id)){
+    try{return await navigator.mediaDevices.getUserMedia({audio:Object.assign({},a,{deviceId:{exact:id}}),video:false});}
+    catch(e){
+      if(!(e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError'))) throw e;
+      notify('الميكروفون اللي اخترته مش موجود. بستخدم ميكروفون الموبايل.',{ms:7000});
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({audio:a,video:false});
+}
+function stopStream(s){
+  if(!s) return;
+  s.getTracks().forEach(function(t){t.onended=null;t.onmute=null;t.onunmute=null;try{t.stop();}catch(e){}});
+}
+function watchTrack(s){
+  var t=s.getAudioTracks()[0]; if(!t) return;
+  t.onended=function(){
+    if(!st.running||st.stream!==s) return;
+    notify('الميكروفون اتقفل (ممكن مكالمة أو تطبيق تاني). بحاول أفتحه تاني.',{sticky:true,btn:'افتح الميكروفون',fn:function(){hideNotice();reopenMic();}});
+    setTimeout(function(){if(st.running&&st.stream===s) reopenMic();},1500);
+  };
+  t.onmute=function(){if(st.running) say('الميكروفون مقفول مؤقتاً (ممكن مكالمة). هيرجع لوحده.',true);};
+  t.onunmute=function(){if(st.running) say('الصوت شغال دلوقتي على السماعة. اتكلم.');};
+}
+async function reopenMic(){
+  if(!st.running||!st.ctx||st.reopening) return;
+  st.reopening=true;
+  var s;
+  try{s=await openMic(inSel.value);}
+  catch(e){
+    st.reopening=false;
+    notify(micErr(e),{sticky:true,btn:'افتح الميكروفون تاني',fn:function(){hideNotice();reopenMic();}});
+    return;
+  }
+  st.reopening=false;
+  if(!st.running||!st.ctx){stopStream(s);return;}
+  var old=st.stream; st.stream=s;
+  if(st.src){try{st.src.disconnect();}catch(e){}}
+  if(old) stopStream(old);
+  st.src=st.ctx.createMediaStreamSource(s); st.src.connect(st.gain);
+  watchTrack(s);
+}
+
+/* ---------- wake lock and resume ---------- */
+async function requestWake(){
+  if(!('wakeLock' in navigator)||!st.running||document.visibilityState!=='visible') return;
+  if(st.wake) return;
+  st.wakeTryAt=Date.now();
+  try{
+    st.wake=await navigator.wakeLock.request('screen');
+    st.wake.addEventListener('release',function(){st.wake=null;});
+  }catch(e){st.wake=null;}
+}
+/* تبديل السماعة بيوقّف الـ context لحظة، وده مش انقطاع حقيقي.
+   فبنسيب فرصة، وبنحاول نرجّعه لوحدنا، وبعد كده بس بنقول للمستخدم. */
+function onCtxState(){
+  if(!st.ctx||!st.running) return;
+  if(st.ctx.state!=='suspended'){clearTimeout(st.ctxT);return;}
+  if(st.sinkBusy) return;
+  clearTimeout(st.ctxT);
+  st.ctxT=setTimeout(function(){
+    if(!st.ctx||!st.running||st.sinkBusy||st.ctx.state!=='suspended') return;
+    resumeNow();
+    setTimeout(function(){
+      if(st.ctx&&st.running&&!st.sinkBusy&&st.ctx.state==='suspended'){
+        notify('الصوت وقف مؤقتاً (مكالمة أو قفل الشاشة). اضغط هنا عشان يرجع.',{sticky:true,btn:'رجّع الصوت',fn:function(){hideNotice();resumeNow();}});
+      }
+    },500);
+  },1200);
+}
+
+/* ---------- start / stop ---------- */
+async function start(){
+  if(st.running||st.starting) return;
+  if(!window.isSecureContext){say('لازم تفتح الصفحة من رابط https عشان الميكروفون يشتغل.',true);return;}
+  if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('المتصفح ده مش بيدعم الصوت المباشر. جرّب Chrome على الموبايل.',true);return;}
+  st.starting=true;
+  goTxt.textContent='بستنى الإذن...';
+  say('بفتح الميكروفون...');
+  setAudioSession('play-and-record');
+  var c=null;
+  try{
+    c=new AC({latencyHint:'interactive'});
+    st.ctx=c;
+    c.onstatechange=onCtxState;
+    c.resume().catch(function(){});          /* لازم يتنادى جوه الضغطة */
+    st.gain=c.createGain();
+    st.an=c.createAnalyser(); st.an.fftSize=2048; st.an.smoothingTimeConstant=0;
+    setupDest(c);
+
+    var s0=await openMic(st.micManual?inSel.value:'');
+    st.permOk=true;
+    var L=await listDevices();
+    fillDevices(L);
+    var have='';
+    try{have=s0.getAudioTracks()[0].getSettings().deviceId||'';}catch(e){}
+    var s=s0;
+    /* 'default' بترجع من getSettings كـ id حقيقي، فمقارنتها بيه بتخلي الميكروفون يتفتح مرتين */
+    if(inSel.value&&!isDefaultId(inSel.value)&&have&&inSel.value!==have){
+      try{ s=await openMic(inSel.value); stopStream(s0); }catch(e){ s=s0; }
+    }
+
+    st.stream=s;
+    st.src=c.createMediaStreamSource(s); st.src.connect(st.gain);
+    watchTrack(s);
+    buildGraph();
+    applyGain(false);
+    st.outKeys=keysMap(L.outs);
+    await trySink(st.sinkId);
+    if(c.state!=='running') await c.resume().catch(function(){});
+
+    st.running=true; st.starting=false;
+    root.classList.add('live');
+    go.setAttribute('aria-pressed','true'); goTxt.textContent='وقّف';
+    if(c.state==='running'){
+      say('الصوت شغال دلوقتي على السماعة. اتكلم.');
+    } else {
+      say('الميكروفون شغال، بس المتصفح لسه موقّف الصوت.',true);
+      notify('المتصفح لسه موقّف الصوت. اضغط هنا عشان يشتغل.',{sticky:true,btn:'شغّل الصوت',fn:function(){hideNotice();resumeNow();}});
+    }
+    st.timer=setInterval(tick,50);
+    st.lastLatAt=0; showLatency();
+    saveCurrent();
+    requestWake();
+  }catch(err){
+    st.starting=false;
+    say(micErr(err),true);
+    teardown();
+  }
+}
+function stopStreamsOnly(){
+  stopStream(st.stream); st.stream=null;
+  if(st.src){try{st.src.disconnect();}catch(e){}st.src=null;}
+}
+function teardown(){
+  st.running=false; st.starting=false;
+  clearInterval(st.timer); st.timer=0;
+  clearTimeout(st.ctxT); st.sinkBusy=false;
+  stopStreamsOnly();
+  if(st.ctx){var old=st.ctx; st.ctx=null; old.onstatechange=null; old.close().catch(function(){});}
+  st.gain=null; st.an=null; st.chain=[]; st.drop=false; st.dropKey=null; st.duck=1; st.fbRun=0; st.fbHist=[];
+  if(st.el){try{st.el.pause();st.el.srcObject=null;}catch(e){} st.el.remove(); st.el=null;}
+  st.msd=null; st.dest=null; st.sinkMode='none';
+  if(st.wake){try{st.wake.release();}catch(e){} st.wake=null;}
+  setAudioSession('auto');
+  root.style.setProperty('--lvl','0');
+  root.classList.remove('live');
+  go.setAttribute('aria-pressed','false'); goTxt.textContent='ابدأ';
+  hideNotice();
+}
+function stop(){teardown();say('اتوقف. اضغط ابدأ لما تحب.');}
+
+/* ---------- meter, feedback and latency ---------- */
+function tick(){
+  if(!st.running||!st.an) return;
+  var an=st.an;
+  if(!st.tBuf||st.tBuf.length!==an.fftSize) st.tBuf=new Uint8Array(an.fftSize);
+  var buf=st.tBuf; an.getByteTimeDomainData(buf);
+  var s=0,pk=0,i;
+  for(i=0;i<buf.length;i++){var v=(buf[i]-128)/128; s+=v*v; var a=v<0?-v:v; if(a>pk) pk=a;}
+  root.style.setProperty('--lvl',Math.min(1,Math.sqrt(s/buf.length)*4.2).toFixed(3));
+  var now=Date.now();
+  /* ده بيقيس الميكروفون نفسه، مش الخرج، فالنصيحة لازم تكون عن الميكروفون */
+  if(pk>=0.98){
+    st.clip++;
+    if(st.clip>=8&&now-st.clipWarnAt>10000&&!st.sticky){
+      st.clipWarnAt=now;
+      notify('صوت الميكروفون عالي أوي وبيدخل في التقطيع. بعّد الموبايل عن بقك شوية أو اتكلم أهدى.',{ms:7000});
+    }
+  } else st.clip=0;
+  if(!st.wake&&now-st.wakeTryAt>5000) requestWake();
+  if(now-st.fbAt>=100){st.fbAt=now;checkFeedback(now);}
+  if(now-st.lastLatAt>=2000){st.lastLatAt=now;showLatency();}
+}
+function checkFeedback(now){
+  var an=st.an, n=an.frequencyBinCount;
+  if(!st.fBuf||st.fBuf.length!==n) st.fBuf=new Float32Array(n);
+  var buf=st.fBuf; an.getFloatFrequencyData(buf);
+  if(!st.ctx) return;
+  var binHz=st.ctx.sampleRate/an.fftSize;
+  var lo=Math.ceil(300/binHz), hi=Math.min(n-1,Math.floor(4000/binHz));
+  var pk=-1e9, pi=0, sum=0, cnt=0, i;
+  for(i=lo;i<=hi;i++){
+    var v=buf[i]; if(!isFinite(v)) continue;
+    sum+=v; cnt++; if(v>pk){pk=v;pi=i;}
+  }
+  if(cnt<20) return;
+  var H=st.fbHist;
+  H.push({t:now,pk:pk,bin:pi,prom:pk-sum/cnt});
+  while(H.length&&now-H[0].t>1500) H.shift();
+  var old=null, mid=null, j;
+  for(j=0;j<H.length;j++){
+    var age=now-H[j].t;
+    if(age>=1000) old=H[j];
+    if(age>=400) mid=H[j];
+  }
+  /* صفير = صوت ثابت في مكان واحد، بيعلى بسرعة، وبارز عن باقي الترددات */
+  var rising=!!(old&&mid&&pk>-50&&(pk-sum/cnt)>=15&&pk-old.pk>=8&&pk-mid.pk>=3&&Math.abs(pi-old.bin)<=2);
+  st.fbRun=rising?st.fbRun+1:0;
+  if(st.fbRun>=3&&st.duck===1){
+    st.fbRun=0; st.fbHist=[];
+    st.duck=Math.pow(10,-12/20);
+    applyGain(false);
+    notify('في صفير: بعّد الموبايل عن السماعة',{sticky:true,warn:true,btn:'رجّع المستوى',fn:function(){st.duck=1;applyGain(false);hideNotice();}});
+  }
+}
+function showLatency(){
+  if(!st.running||!st.ctx){latEl.textContent='';return;}
+  var ms=Math.round(((st.ctx.baseLatency||0)+(st.ctx.outputLatency||0))*1000);
+  latEl.textContent='التأخير التقريبي: '+(ms>0?ms+' ملي ثانية':'مش معروف على الموبايل ده')+(st.mode==='fast'?'. وضع أقل تأخير شغال.':'.');
+}
+
+/* ---------- device changes ---------- */
+async function onConnected(d){
+  var label=cleanLabel(d.label)||'سماعة';
+  if(st.drop&&st.dropKey===keyOf(d)){
+    st.drop=false; st.dropKey=null;
+    setSinkSel(d);
+    if(st.running) await trySink(d.deviceId);
+    applyGain(false);
+    notify('السماعة '+label+' رجعت، الصوت رجع.',{ms:6000});
+    return;
+  }
+  var f=st.spkOne?null:findProfile(d);
+  if(f){
+    setSinkSel(d);
+    applyProfile(f.p);
+    if(st.running) await trySink(d.deviceId);
+    notify('طبقت إعدادات: '+f.p.name,{ms:6000});
+  } else if(canPickOutput()){
+    notify('اتوصلت سماعة جديدة: '+label+'. اختارها من خرج الصوت لو عايز الصوت يطلع عليها.',{ms:8000});
+  } else {
+    notify('اتوصلت سماعة جديدة: '+label+'. الخرج بيتبع الموبايل، فاختارها من زرار الصوت.',{ms:8000});
+  }
+}
+function onDisconnected(k,label){
+  if(st.running&&k===st.sinkKey){
+    st.drop=true; st.dropKey=k;
+    applyGain(true);
+    notify('السماعة '+label+' فصلت. وقفت الصوت مؤقتاً عشان ميطلعش على الموبايل من غير ما تقصد.',{
+      sticky:true,warn:true,btn:'رجّع الصوت على الموبايل',
+      fn:function(){st.drop=false;st.dropKey=null;applyGain(false);hideNotice();say('الصوت رجع على خرج الموبايل.');}
+    });
+  } else {
+    notify('السماعة '+label+' فصلت.',{ms:5000});
+  }
+}
+async function onDeviceChange(){
+  if(st.starting) return;
+  var L=await listDevices();
+  fillDevices(L);
+  if(!st.permOk){return;}
+  var now={}, nowDev={}, prev=st.outKeys||{};
+  L.outs.forEach(function(d){var k=keyOf(d);now[k]=cleanLabel(d.label)||'سماعة';nowDev[k]=d;});
+  Object.keys(now).forEach(function(k){if(!(k in prev)) onConnected(nowDev[k]);});
+  Object.keys(prev).forEach(function(k){if(!(k in now)) onDisconnected(k,prev[k]);});
+  st.outKeys=now;
+}
+
+/* ---------- speakers screen ---------- */
+function mkBtn(text,cls,fn){
+  var b=document.createElement('button'); b.type='button'; b.className='mini'+(cls?' '+cls:''); b.textContent=text; b.addEventListener('click',fn); return b;
+}
+function renderSpk(){
+  var P=loadP();
+  var keys=Object.keys(P).filter(function(k){return P[k]&&typeof P[k]==='object'&&(!st.spkOne||k===ONE_KEY);});
+  keys.sort(function(a,b){return (P[b].updated||0)-(P[a].updated||0);});
+  spkList.innerHTML='';
+  spkEmpty.classList.toggle('hidden',keys.length>0);
+  spkIntro.classList.toggle('hidden',st.spkOne);
+  spkOneNote.classList.toggle('hidden',!st.spkOne);
+  keys.forEach(function(k){
+    var p=P[k];
+    var box=document.createElement('div'); box.className='spk';
+    var inp=document.createElement('input'); inp.type='text'; inp.maxLength=30; inp.value=st.spkOne?ONE_NAME:(p.name||''); inp.disabled=st.spkOne; inp.setAttribute('aria-label','اسم السماعة');
+    var info=document.createElement('small');
+    info.textContent='صوت '+(p.volume||100)+'% · '+(MODE_NAMES[p.mode]||'كلام');
+    var btns=document.createElement('div'); btns.className='btns';
+    if(!st.spkOne) btns.appendChild(mkBtn('احفظ الاسم','',function(){
+      var v=inp.value.trim().slice(0,30);
+      if(!v){say('اكتب اسم للسماعة الأول.',true);return;}
+      var Q=loadP(); if(!Q[k]) return;
+      Q[k].name=v; saveP(Q);
+      if(k===st.sinkKey){nameIn.value=v;}
+      say('اتحفظ اسم السماعة: '+v);
+    }));
+    btns.appendChild(mkBtn('امسح','danger',function(){
+      if(!confirm('تمسح السماعة دي وإعداداتها؟')) return;
+      var Q=loadP(); delete Q[k]; saveP(Q);
+      renderSpk();
+      say('اتمسحت السماعة.');
+    }));
+    box.appendChild(inp); box.appendChild(info); box.appendChild(btns);
+    spkList.appendChild(box);
+  });
+}
+function openSpk(){renderSpk();root.classList.add('hidden');spkScreen.classList.remove('hidden');window.scrollTo(0,0);}
+function closeSpk(){spkScreen.classList.add('hidden');root.classList.remove('hidden');window.scrollTo(0,0);}
+
+/* ---------- test tone (quiet, on the same output) ---------- */
+async function testTone(){
+  if(st.testing||!AC){return;}
+  st.testing=true; testBtn.disabled=true;
+  notify('بجرّب السماعة. نغمة خفيفة لمدة ثانية.',{ms:2500});
+  var own=!(st.running&&st.ctx);
+  var c=null, route=null;
+  try{
+    if(!own){c=st.ctx;}
+    else{
+      c=new AC({latencyHint:'interactive'});
+      await c.resume().catch(function(){});
+    }
+    route=await routeCtx(c,st.sinkId);
+    var P=0.05;
+    var t0=c.currentTime+0.05;
+    var o=c.createOscillator(), g=c.createGain();
+    o.type='sine'; o.frequency.value=660;
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(P,t0+0.1);
+    g.gain.setValueAtTime(P,t0+0.6);
+    g.gain.linearRampToValueAtTime(0,t0+0.85);
+    o.connect(g); g.connect(route.dest);
+    o.start(t0); o.stop(t0+0.95);
+    setTimeout(function(){
+      try{o.disconnect();g.disconnect();}catch(e){}
+      try{route.cleanup();}catch(e){}
+      if(own&&c) c.close().catch(function(){});
+      st.testing=false; testBtn.disabled=false;
+    },1200);
+  }catch(e){
+    notify(sinkErr(e),{ms:7000});
+    if(route){try{route.cleanup();}catch(e2){}}
+    if(own&&c) c.close().catch(function(){});
+    st.testing=false; testBtn.disabled=false;
+  }
+}
+
+/* ---------- wiring ---------- */
+go.addEventListener('click',function(){st.running?stop():start();});
+modeBtns.forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-mode'));});});
+
+vol.addEventListener('input',function(){updateVolWarn();if(st.running) applyGain(false);});
+vol.addEventListener('change',function(){saveCurrent();});
+
+[echo,noise,agc].forEach(function(el){
+  el.addEventListener('change',function(){
+    saveCurrent();
+    if(st.running) reopenMic();
+  });
+});
+inSel.addEventListener('change',function(){
+  st.micManual=true; updateMicWarn();
+  if(st.running) reopenMic();
+});
+outSel.addEventListener('change',async function(){
+  var id=outSel.value, d=null, i;
+  for(i=0;i<st.outs.length;i++) if(st.outs[i].deviceId===id) d=st.outs[i];
+  if(!d){d={deviceId:id,label:''};}
+  setSinkSel(d);
+  var prof=findProfile(d);
+  if(prof){applyProfile(prof.p);}
+  if(st.running) await trySink(id);
+  saveCurrent();
+});
+nameIn.addEventListener('change',function(){saveCurrent();});
+testBtn.addEventListener('click',testTone);
+spkBtn.addEventListener('click',openSpk);
+spkBack.addEventListener('click',closeSpk);
+
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible') return;
+  if(!st.running) return;
+  resumeNow();
+  requestWake();
+  if(st.stream&&st.stream.getAudioTracks().some(function(t){return t.readyState==='ended';})) reopenMic();
+});
+document.addEventListener('pointerdown',function(){if(st.running) resumeNow();});
+window.addEventListener('pagehide',function(){if(st.running) teardown();});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){onDeviceChange();});
+}
+
+/* ---------- init ---------- */
+updateVolWarn();
+setMode(st.mode,false);
+if(!window.isSecureContext) say('لازم تفتح الصفحة من رابط https عشان الميكروفون يشتغل.',true);
+if(navigator.permissions&&navigator.permissions.query){
+  try{
+    navigator.permissions.query({name:'microphone'}).then(function(p){
+      if(p.state==='denied') say('الميكروفون متقفل في إعدادات المتصفح. اسمح بيه وبعدين جرّب تاني.',true);
+    }).catch(function(){});
+  }catch(e){}
+}
+updateRouteHelp();
+refreshDevices();
+if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    if(reg&&reg.waiting) reg.waiting.postMessage('skip-waiting');
+  }).catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
