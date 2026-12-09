@@ -418,7 +418,7 @@ function updateBtState(){
     return;
   }
   btState.innerHTML='<b>الخرج الحالي:</b> سماعة الموبايل (المتصفح مش بيسمح بتغييرها)';
-  var t='متصفحك مش بيوري أجهزة خروج للصوت، فسماعة البلوتوث مش هتظهر في القايمة مهما حدّثت. ده قيد في كروم على أندرويد.';
+  var t='متصفحك مش بيوري أجهزة خروج للصوت، فسماعة البلوتوث مش هتظهر في القايمة مهما حدّثت.'+(isAndroid?' ده قيد في كروم على أندرويد.':'');
   if(btIn) t+='<br><b>لكن لقيت سماعة بلوتوث:</b> '+btIn.label+' — لو خليت الميكروفون بتاعها هو اللي بياخد الصوت، الصوت هيطلع منها. من «الميكروفون» تحت، أو من زرار «الصوت طالع من سماعة الموبايل؟».';
   else t+='<br>ولو السماعة مش مقترنة بالأساس: الإعدادات ← البلوتوث ← اقترنها، وارجع هنا واضغط «تحديث الأجهزة».';
   btHint.innerHTML=t;
@@ -478,9 +478,15 @@ function fillDevices(L){
   outSel.innerHTML='';
   L.outs.forEach(function(d,n){outSel.appendChild(opt(d.deviceId,cleanLabel(d.label)||('سماعة '+(n+1))));});
   if(st.sinkId&&!cur) outSel.appendChild(opt(st.sinkId,'(مفصولة) '+(st.sinkLabel||'السماعة')));
-  if(!L.outs.length) outSel.appendChild(opt('','مفيش أجهزة خروج متاحة — الصوت على سماعة الموبايل'));
-  outSel.value=st.sinkId||'';
-  outSel.disabled=!canPickOutput();
+  if(!canPickOutput()){
+    outSel.innerHTML='';
+    outSel.appendChild(opt(st.sinkId||'','سماعة الموبايل — مفيش خرج تاني المتصفح بيسيبه'));
+    outSel.value=st.sinkId||'';
+    outSel.disabled=true;
+  } else {
+    outSel.disabled=false;
+    outSel.value=st.sinkId||'';
+  }
 
   inSel.innerHTML='';
   L.ins.forEach(function(d,n){inSel.appendChild(opt(d.deviceId,d.label||('ميكروفون '+(n+1))));});
