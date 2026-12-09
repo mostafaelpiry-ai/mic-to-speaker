@@ -1,7 +1,7 @@
 /* مايك على السماعة - service worker
    الهدف: التطبيق يفتح من غير نت، ومن غير ما يخدم نسخة قديمة.
    الصفحة نفسها network-first، والملفات الثابتة cache-first. */
-var CACHE = 'mcs-v1';
+var CACHE = 'mcs-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -33,6 +33,20 @@ self.addEventListener('fetch', function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
+
+  /* المانيفست بيتغير مع كل تعديل أيقونات، ولو خدمناه من الكاش التثبيت هيفضل قديم */
+  if (url.pathname.endsWith('/manifest.webmanifest')) {
+    e.respondWith(
+      fetch(req)
+        .then(function (res) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+          return res;
+        })
+        .catch(function () { return caches.match(req); })
+    );
+    return;
+  }
 
   if (req.mode === 'navigate') {
     e.respondWith(
