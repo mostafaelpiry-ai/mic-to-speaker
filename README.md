@@ -12,7 +12,7 @@
 | `index.html` | التطبيق كله (CSS وJS جواه). مفيش أي مكتبة خارجية. |
 | `manifest.webmanifest` | عشان تثبته على الشاشة الرئيسية. |
 | `sw.js` | service worker: الصفحة تفتح من غير نت، وبتجيب النسخة الجديدة أول ما يكون فيه نت. |
-| `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | أيقونات التطبيق. |
+| `icon.svg` | أيقونة التطبيق (SVG، بتتدرّج على أي مقاس). |
 
 ## إزاي تستخدمه
 
