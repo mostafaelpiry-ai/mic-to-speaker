@@ -197,6 +197,8 @@ select,.txt{
   </div>
  
   <div class="linkrow"><button type="button" class="mini" id="spkBtn">السماعات المحفوظة</button></div>
+  <div class="linkrow hidden" id="installRow"><button type="button" class="mini" id="installBtn">ثبّت التطبيق على الموبايل</button></div>
+  <p class="tip hidden" id="iosInstall">على الآيفون مفيش زرار تثبيت: اضغط زرار المشاركة في سفاري واختار «إضافة إلى الشاشة الرئيسية».</p>
  
   <p class="tip">
     <b>للصوت الأوضح:</b> خلّي الموبايل بعيد عن السماعة عشان ميحصلش صفير، واستخدم ميكروفون الموبايل نفسه.
@@ -229,6 +231,7 @@ var noticeEl=$('notice'), noticeTxt=$('noticeTxt'), noticeBtn=$('noticeBtn');
 var routeBox=$('routeBox'), routeTxt=$('routeTxt');
 var spkBtn=$('spkBtn'), spkBack=$('spkBack'), spkScreen=$('spkScreen'), spkList=$('spkList'), spkEmpty=$('spkEmpty');
 var spkIntro=$('spkIntro'), spkOneNote=$('spkOneNote');
+var installRow=$('installRow'), installBtn=$('installBtn'), iosInstall=$('iosInstall');
 var modeBtns=[].slice.call(document.querySelectorAll('.seg button'));
 
 var AC=window.AudioContext||window.webkitAudioContext;
@@ -892,6 +895,32 @@ testBtn.addEventListener('click',testTone);
 spkBtn.addEventListener('click',openSpk);
 spkBack.addEventListener('click',closeSpk);
 
+/* ---------- install (PWA) ---------- */
+var deferredPrompt=null;
+var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  deferredPrompt=e;
+  if(!standalone) installRow.classList.remove('hidden');
+});
+window.addEventListener('appinstalled',function(){
+  deferredPrompt=null;
+  installRow.classList.add('hidden');
+  say('اتثبّت التطبيق. افتحه من الشاشة الرئيسية.');
+});
+installBtn.addEventListener('click',function(){
+  var p=deferredPrompt;
+  if(!p){installRow.classList.add('hidden');return;}
+  deferredPrompt=null;
+  installRow.classList.add('hidden');
+  p.prompt();
+  if(p.userChoice&&p.userChoice.then){
+    p.userChoice.then(function(r){
+      if(r&&r.outcome==='accepted') say('اتثبّت التطبيق. افتحه من الشاشة الرئيسية.');
+    }).catch(function(){});
+  }
+});
+
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState!=='visible') return;
   if(!st.running) return;
@@ -917,6 +946,7 @@ if(navigator.permissions&&navigator.permissions.query){
   }catch(e){}
 }
 updateRouteHelp();
+if(isIOS&&!standalone) iosInstall.classList.remove('hidden');
 refreshDevices();
 if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').then(function(reg){
